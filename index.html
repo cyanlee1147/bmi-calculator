@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMI 計算器 + 6個月健康計畫</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green-dark: #27500A;
+    --green-mid: #3B6D11;
+    --green-light: #EAF3DE;
+    --green-100: #C0DD97;
+    --blue-dark: #0C447C;
+    --blue-light: #E6F1FB;
+    --blue-100: #B5D4F4;
+    --amber-dark: #633806;
+    --amber-light: #FAEEDA;
+    --amber-100: #FAC775;
+    --red-dark: #791F1F;
+    --red-light: #FCEBEB;
+    --red-100: #F7C1C1;
+    --gray-bg: #F5F4EF;
+    --gray-card: #EEECEA;
+    --text-primary: #1C1C1A;
+    --text-secondary: #5F5E5A;
+    --text-hint: #888780;
+    --border: #D3D1C7;
+    --white: #FFFFFF;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+  }
+
+  body {
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--gray-bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header h1 span.icon {
+    width: 38px; height: 38px;
+    background: var(--green-mid);
+    border-radius: var(--radius-sm);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .plan-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--blue-dark);
+    background: var(--blue-light);
+    border: 1px solid var(--blue-100);
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 500;
+    transition: background 0.15s;
+  }
+  .plan-btn:hover { background: var(--blue-100); }
+
+  /* Card */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  /* Inputs */
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .field input {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 16px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--gray-bg);
+    color: var(--text-primary);
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--green-mid); background: var(--white); }
+
+  .calc-btn {
+    width: 100%;
+    padding: 13px;
+    font-size: 16px;
+    font-weight: 600;
+    background: var(--green-mid);
+    color: var(--green-light);
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .calc-btn:hover { opacity: 0.9; }
+  .calc-btn:active { transform: scale(0.99); }
+
+  /* Results */
+  .results { display: none; }
+  .results.visible { display: block; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0 16px;
+  }
+  .stat-card {
+    background: var(--gray-card);
+    border-radius: var(--radius-md);
+    padding: 16px;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-hint);
+    margin-bottom: 8px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .stat-val {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+  .stat-sub {
+    font-size: 12px;
+    color: var(--text-hint);
+    margin-top: 6px;
+  }
+
+  .bmi-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+  .badge-under { background: var(--blue-100); color: var(--blue-dark); }
+  .badge-normal { background: var(--green-100); color: var(--green-dark); }
+  .badge-over { background: var(--amber-100); color: var(--amber-dark); }
+  .badge-obese { background: var(--red-100); color: var(--red-dark); }
+
+  /* Diff card */
+  .diff-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .diff-icon-wrap { font-size: 32px; line-height: 1; flex-shrink: 0; }
+  .diff-main { font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+  .diff-sub { font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+
+  /* BMI bar */
+  .bmi-bar-wrap {
+    background: var(--gray-card);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-bottom: 0;
+  }
+  .bmi-bar-label { font-size: 12px; color: var(--text-hint); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+  .indicator { position: relative; height: 8px; margin-bottom: 4px; }
+  .ind-dot {
+    position: absolute;
+    width: 14px; height: 14px;
+    background: var(--text-primary);
+    border-radius: 50%;
+    top: -3px;
+    transform: translateX(-50%);
+    transition: left 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.8);
+  }
+  .bar-track { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+  .seg-blue  { background: #85B7EB; }
+  .seg-green { background: #97C459; }
+  .seg-amber { background: #EF9F27; }
+  .seg-red   { background: #E24B4A; }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-hint); margin-top: 8px; }
+
+  /* Overlay */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 1000;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .overlay.open { display: flex; }
+
+  .plan-panel {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    max-width: 680px;
+    width: 100%;
+    padding: 28px;
+    margin: auto;
+  }
+  .plan-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .plan-header h2 { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+  .plan-desc { font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.6; }
+  .close-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 16px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    transition: background 0.15s;
+  }
+  .close-btn:hover { background: var(--gray-bg); }
+
+  .phase-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--white);
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    margin: 20px 0 12px;
+    letter-spacing: 0.03em;
+  }
+  .phase-1 { background: #378ADD; }
+  .phase-2 { background: #639922; }
+  .phase-3 { background: #BA7517; }
+  .phase-4 { background: #993556; }
+  .phase-5 { background: #534AB7; }
+
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .month-card {
+    background: var(--gray-bg);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    padding: 14px;
+  }
+  .month-num { font-size: 11px; color: var(--text-hint); margin-bottom: 4px; font-weight: 600; letter-spacing: 0.05em; }
+  .month-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; }
+  .month-diet { font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 8px; padding-left: 14px; position: relative; }
+  .month-diet::before { content: '🥦'; position: absolute; left: 0; top: 0; font-size: 11px; }
+  .month-ex { font-size: 12px; color: var(--blue-dark); line-height: 1.6; padding-left: 14px; position: relative; }
+  .month-ex::before { content: '🏃'; position: absolute; left: 0; top: 0; font-size: 11px; }
+
+  .tab-bar { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1.5px solid var(--border); padding-bottom: 0; }
+  .tab-btn { background: none; border: none; padding: 10px 18px; font-size: 14px; font-weight: 500; color: var(--text-hint); cursor: pointer; border-bottom: 2.5px solid transparent; margin-bottom: -1.5px; transition: color 0.15s, border-color 0.15s; }
+  .tab-btn.active { color: var(--green-mid); border-bottom-color: var(--green-mid); }
+  .tab-btn:hover:not(.active) { color: var(--text-secondary); }
+
+  .day-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .day-card { background: var(--gray-bg); border-radius: var(--radius-sm); border: 1px solid var(--border); padding: 12px; }
+  .day-num { font-size: 11px; color: var(--text-hint); font-weight: 600; margin-bottom: 4px; }
+  .day-title { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+  .day-diet { font-size: 11px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 6px; padding-left: 14px; position: relative; }
+  .day-diet::before { content: '🥦'; position: absolute; left: 0; top: 0; font-size: 11px; }
+  .day-ex { font-size: 11px; color: var(--blue-dark); line-height: 1.6; padding-left: 14px; position: relative; }
+  .day-ex::before { content: '🏃'; position: absolute; left: 0; top: 0; font-size: 11px; }
+  .week-sep { grid-column: 1 / -1; font-size: 12px; font-weight: 700; color: var(--white); padding: 7px 14px; border-radius: var(--radius-sm); margin: 8px 0 4px; }
+  .w1 { background: #378ADD; } .w2 { background: #639922; } .w3 { background: #BA7517; } .w4 { background: #534AB7; } .w5 { background: #993556; }
+
+  @media (max-width: 600px) {
+    .input-grid { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .month-grid { grid-template-columns: 1fr 1fr; }
+    .day-grid { grid-template-columns: 1fr 1fr; }
+    .header { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 400px) {
+    .month-grid { grid-template-columns: 1fr; }
+    .day-grid { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <h1>
+      <span class="icon">💚</span>
+      BMI 健康計算器
+    </h1>
+    <a class="plan-btn" onclick="openPlan()">
+      <span id="plan-btn-text">📅 30個月飲控 + 運動計畫</span>
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="input-grid">
+      <div class="field">
+        <label>身高（cm）</label>
+        <input type="number" id="ht" placeholder="例：170" min="100" max="250" step="0.1">
+      </div>
+      <div class="field">
+        <label>體重（kg）</label>
+        <input type="number" id="wt" placeholder="例：65" min="20" max="300" step="0.1">
+      </div>
+    </div>
+    <button class="calc-btn" onclick="calc()">計算 BMI</button>
+
+    <div class="results" id="results">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">你的 BMI</div>
+          <div class="stat-val" id="bmi-val">—</div>
+          <div id="bmi-badge"></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">理想體重範圍</div>
+          <div class="stat-val" id="ideal-range" style="font-size:17px;padding-top:4px">—</div>
+          <div class="stat-sub">BMI 18.5 – 24</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">需調整體重</div>
+          <div class="stat-val" id="diff-val" style="font-size:20px;padding-top:4px">—</div>
+          <div class="stat-sub" id="diff-dir">—</div>
+        </div>
+      </div>
+
+      <div class="diff-card">
+        <div class="diff-icon-wrap" id="diff-icon">⚖️</div>
+        <div>
+          <div class="diff-main" id="diff-main">—</div>
+          <div class="diff-sub" id="diff-sub">—</div>
+        </div>
+      </div>
+
+      <div class="bmi-bar-wrap">
+        <div class="bmi-bar-label">BMI 健康範圍對照</div>
+        <div class="indicator"><div class="ind-dot" id="ind-dot"></div></div>
+        <div class="bar-track">
+          <div class="seg seg-blue"  style="flex:1.85"></div>
+          <div class="seg seg-green" style="flex:5.5"></div>
+          <div class="seg seg-amber" style="flex:3"></div>
+          <div class="seg seg-red"   style="flex:4"></div>
+        </div>
+        <div class="bar-labels">
+          <span>過輕 &lt;18.5</span>
+          <span>標準 18.5–24</span>
+          <span>過重 24–27</span>
+          <span>肥胖 ≥27</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Plan Overlay -->
+<div class="overlay" id="overlay" onclick="closePlanOutside(event)">
+  <div class="plan-panel">
+    <div class="plan-header">
+      <h2 id="plan-type-label">📅 6個月健康計畫</h2>
+      <button class="close-btn" onclick="closePlan()">✕ 關閉</button>
+    </div>
+    <p class="plan-desc" id="plan-desc">根據你的BMI自動生成專屬計畫。</p>
+
+    <!-- Tab 切換 -->
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-month" onclick="switchTab('month')">📅 6個月總覽</button>
+      <button class="tab-btn" id="tab-day" onclick="switchTab('day')">📋 第1–30天細項</button>
+    </div>
+
+    <!-- 6個月總覽 -->
+    <div id="panel-month">
+      <div id="month-content"></div>
+    </div>
+
+    <!-- 30天細項 -->
+    <div id="panel-day" style="display:none">
+      <div id="day-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// 減重版：6個月總覽
+// ═══════════════════════════════════════════════
+const lossMonths = [
+  { m:'第1個月', t:'重啟代謝，戒除壞習慣', color:'#378ADD',
+    goals:['停止含糖飲料與精緻澱粉','建立每日飲食紀錄習慣','每天走路30分鐘'],
+    diet:'以蔬菜蛋白質為主，七分飽為原則。早餐燕麥+水煮蛋，午晚餐蔬菜佔半盤，戒手搖飲。',
+    ex:'每天快走30分鐘，每週5次。週末可爬山或騎車替代。'},
+  { m:'第2個月', t:'建立熱量赤字', color:'#639922',
+    goals:['熱量赤字 −300kcal/天','加入輕度肌力訓練','固定睡眠時間'],
+    diet:'使用App記錄飲食，精算每日攝取。晚餐提前至8點前，避免深夜進食。',
+    ex:'快走+輕度肌力訓練（啞鈴/徒手），每週訓練2次。'},
+  { m:'第3個月', t:'蛋白質優先，穩定代謝', color:'#BA7517',
+    goals:['每餐30g蛋白質','嘗試慢跑間歇','檢視一個月成果'],
+    diet:'每餐優先攝取雞胸、豆腐、魚肉等蛋白質，再配菜與少量碳水。白飯換糙米。',
+    ex:'慢跑間歇：跑1分鐘/走2分鐘，循環8組，每週3次。'},
+  { m:'第4個月', t:'低GI飲食，控制血糖', color:'#534AB7',
+    goals:['全面改吃低GI食物','肌力訓練升級','第二次成果評估'],
+    diet:'主食換糙米、地瓜、燕麥。拒絕白麵包、餅乾。醬料改無糖醬油或檸檬汁。',
+    ex:'肌力訓練每週3次（深蹲、伏地挺身、棒式），跑步持續。'},
+  { m:'第5個月', t:'消滅隱形熱量', color:'#993556',
+    goals:['外食策略升級','挑戰連續跑20分鐘','避免節慶破功'],
+    diet:'外食選清蒸/燙煮，醬料另放。拒絕炸物與含糖咖啡。聚餐前先吃蛋白質墊胃。',
+    ex:'慢跑目標提升至連續20分鐘不休息，每週4次。'},
+  { m:'第6個月', t:'成果評估，進入維持期', color:'#0F6E56',
+    goals:['量測體重體脂率','制定維持期飲食計畫','設定下一個目標'],
+    diet:'回顧6個月飲食，保留最有效的3個習慣，制定長期可持續飲食模式。',
+    ex:'嘗試報名5K路跑。肌力維持每週2次，有氧每週3次。'},
+];
+
+// ═══════════════════════════════════════════════
+// 增重版：6個月總覽
+// ═══════════════════════════════════════════════
+const gainMonths = [
+  { m:'第1個月', t:'計算熱量盈餘，開始增食', color:'#378ADD',
+    goals:['熱量盈餘 +300–500kcal/天','改為每日5–6餐','開始基礎肌力訓練'],
+    diet:'計算維持熱量後再加300–500kcal。增加糙米、全麥、地瓜等優質碳水，三餐之間加一份點心。',
+    ex:'每週3次全身肌力訓練（深蹲、臥推、划船），學習標準動作。'},
+  { m:'第2個月', t:'蛋白質目標達標', color:'#639922',
+    goals:['每日蛋白質體重×1.6g/kg','訓練動作品質優先','養成睡前補充習慣'],
+    diet:'每餐確保蛋白質來源（雞蛋、雞胸、鮪魚、豆腐）。睡前補充牛奶或無糖優格。',
+    ex:'每週肌力訓練3–4次，重量漸進提升，記錄每次訓練數據。'},
+  { m:'第3個月', t:'增加健康碳水與脂肪', color:'#BA7517',
+    goals:['訓練前後補充碳水','加入健康脂肪來源','第一次成果評估'],
+    diet:'訓練前1小時吃香蕉/白飯，訓練後30分鐘吃蛋白質+碳水。加入酪梨、堅果提升熱量。',
+    ex:'上肢訓練加強（啞鈴彎舉、肩推、划船），挑戰漸進超負荷。'},
+  { m:'第4個月', t:'優化吸收，腸道健康', color:'#534AB7',
+    goals:['每日攝取益生菌','加入核心訓練','學習分化訓練'],
+    diet:'每日攝取無糖優格或味噌，改善腸道吸收。增加鋅（牡蠣、南瓜子）支援荷爾蒙。',
+    ex:'開始推/拉/腿分化訓練，每週4次，提升肌肉刺激效率。'},
+  { m:'第5個月', t:'增重奶昔與全食物策略', color:'#993556',
+    goals:['學習自製高熱量奶昔','睡眠品質優化','第二次成果評估'],
+    diet:'增重奶昔：燕麥+香蕉+花生醬+牛奶，一杯500kcal。確保每晚7–9小時睡眠促進生長激素。',
+    ex:'每週訓練4次，針對弱點肌群加強，游泳或騎車維持心肺。'},
+  { m:'第6個月', t:'成果評估，制定長期計畫', color:'#0F6E56',
+    goals:['量測體重與體脂率','確認增加的是肌肉','設定下階段目標'],
+    diet:'回顧6個月飲食，確認體重增幅。若體脂過高則微調熱量，進入增肌減脂階段。',
+    ex:'挑戰個人最大重量紀錄（1RM），拍攝對比照，制定下一個6個月肌力目標。'},
+];
+
+// ═══════════════════════════════════════════════
+// 減重版：第1–30天細項
+// ═══════════════════════════════════════════════
+const lossDays = [
+  // 第1週：心態與環境
+  {d:'第1天',t:'清空誘惑食物',diet:'清理家中餅乾、泡麵、含糖飲料，換成燕麥、堅果、水果。',ex:'快走20分鐘，感受身體狀態，不強求速度。'},
+  {d:'第2天',t:'計算理想熱量',diet:'用公式計算每日維持熱量（TDEE），設定赤字 −300kcal為目標。',ex:'快走30分鐘，步伐穩定。'},
+  {d:'第3天',t:'下載飲食記錄App',diet:'開始記錄今日三餐，誠實輸入每一樣食物，先觀察不限制。',ex:'休息日，做10分鐘輕度拉伸。'},
+  {d:'第4天',t:'戒含糖飲料',diet:'今日起所有飲料改喝白開水、無糖茶或黑咖啡。',ex:'快走30分鐘，加速5分鐘測試心跳。'},
+  {d:'第5天',t:'蔬菜佔半盤',diet:'午餐和晚餐的一半盤面放蔬菜，不限種類，優先燙煮。',ex:'快走30分鐘。'},
+  {d:'第6天',t:'早餐蛋白質化',diet:'早餐換成燕麥+水煮蛋或無糖豆漿，戒掉吐司夾奶油。',ex:'快走40分鐘，嘗試小坡地形。'},
+  {d:'第7天',t:'第一週回顧',diet:'查看App紀錄，找出最高熱量的一餐，下週改進。',ex:'輕鬆伸展20分鐘，休息恢復。'},
+  // 第2週：飲食調整
+  {d:'第8天',t:'七分飽練習',diet:'每餐吃到七分飽就停筷，等10分鐘再決定是否繼續吃。',ex:'快走30分鐘+10個深蹲×3組（徒手）。'},
+  {d:'第9天',t:'白飯換糙米',diet:'午晚餐主食改糙米或五穀飯，份量減少1/3，增加蔬菜補足。',ex:'快走30分鐘。'},
+  {d:'第10天',t:'學習看食品標籤',diet:'購物時檢查每份熱量與糖分，選擇糖分低於5g的食品。',ex:'10個伏地挺身×3組+快走20分鐘。'},
+  {d:'第11天',t:'外食減醬計畫',diet:'外食時醬料一律另放，或選清湯底鍋物、燙青菜類料理。',ex:'快走30分鐘，保持心跳在130–140bpm。'},
+  {d:'第12天',t:'增加蛋白質攝取',diet:'今日每餐加入一份蛋白質來源：水煮蛋、豆腐、雞胸或鮪魚罐頭。',ex:'20個深蹲+10個伏地挺身+棒式30秒，循環2次。'},
+  {d:'第13天',t:'備餐練習',diet:'準備明天的便當：糙米+雞胸肉+燙花椰菜，控制熱量在500kcal內。',ex:'快走40分鐘。'},
+  {d:'第14天',t:'第二週量測',diet:'早晨空腹量體重，記錄數據。回顧飲食紀錄，計算平均每日熱量。',ex:'休息日，輕鬆伸展。'},
+  // 第3週：運動升級
+  {d:'第15天',t:'間歇快走升級',diet:'早餐維持高蛋白，午餐減少精緻碳水。',ex:'間歇訓練：快走3分/慢跑1分，循環6次，共24分鐘。'},
+  {d:'第16天',t:'飯前喝水',diet:'每餐前先喝300ml白開水，等5分鐘再開始吃，減少食量。',ex:'深蹲20個+伏地挺身15個+棒式45秒，循環3次。'},
+  {d:'第17天',t:'戒夜宵',diet:'設定晚上8點後不進食的規則，若肚子餓喝溫開水或吃小番茄。',ex:'慢跑15分鐘（能說話的速度）。'},
+  {d:'第18天',t:'學習低卡料理',diet:'今日自煮一餐：蒸蛋+燙蔬菜+少量糙米，目標500kcal以下。',ex:'快走30分鐘+側棒式×2組。'},
+  {d:'第19天',t:'外食聰明選',diet:'今日外食挑戰：選便當時優先選滷雞腿+大量燙青菜，少加工品。',ex:'慢跑20分鐘。'},
+  {d:'第20天',t:'抗壓飲食',diet:'學習壓力大時的替代方案：改喝熱茶或嚼無糖口香糖，而非吃零食。',ex:'瑜伽或伸展30分鐘，降低壓力荷爾蒙。'},
+  {d:'第21天',t:'第三週回顧',diet:'計算累計少攝取的熱量，換算理論減重量，確認方向正確。',ex:'輕鬆快走30分鐘，回顧本週運動。'},
+  // 第4週：深化習慣
+  {d:'第22天',t:'升級有氧強度',diet:'今日嘗試在咖啡廳用水替代咖啡飲料，省去糖分攝取。',ex:'慢跑25分鐘，或騎腳踏車45分鐘。'},
+  {d:'第23天',t:'蛋白質多樣化',diet:'今日蛋白質換成鮭魚或蝦仁，補充Omega-3，對抗發炎。',ex:'肌力訓練：深蹲25個+伏地挺身20個+棒式60秒，循環3次。'},
+  {d:'第24天',t:'睡眠與代謝',diet:'今日晚餐提前至7點，補充含鎂食物（南瓜子、菠菜）助眠。',ex:'輕鬆走路20分鐘後拉伸10分鐘。'},
+  {d:'第25天',t:'彩虹蔬果日',diet:'今日嘗試攝取5種顏色蔬果：紅番茄、橙紅蘿蔔、綠花椰、紫茄子、白豆腐。',ex:'慢跑30分鐘。'},
+  {d:'第26天',t:'戒精緻澱粉強化',diet:'今日完全不吃白米飯、白麵條，改用蒟蒻麵或大量蔬菜替代。',ex:'肌力訓練+核心（棒式1分鐘×3組）。'},
+  {d:'第27天',t:'學習節慶控制',diet:'今日若有聚餐，實踐：先吃蔬菜蛋白質，最後才吃少量主食，拒絕甜點。',ex:'快走40分鐘。'},
+  {d:'第28天',t:'第四週量測',diet:'空腹量體重，與第14天對比。計算本週平均熱量是否在目標內。',ex:'休息日，輕鬆伸展20分鐘。'},
+  {d:'第29天',t:'建立長期習慣清單',diet:'列出30天內最有效的5個飲食習慣，寫下繼續執行的計畫。',ex:'慢跑30分鐘，用輕鬆節奏完成。'},
+  {d:'第30天',t:'第一個月成果總結',diet:'拍下今日飲食紀錄截圖，計算30天總計減少攝取的熱量，換算理論減重。',ex:'用喜歡的運動方式慶祝：游泳/爬山/騎車，享受身體的進步。'},
+];
+
+// ═══════════════════════════════════════════════
+// 增重版：第1–30天細項
+// ═══════════════════════════════════════════════
+const gainDays = [
+  // 第1週：評估與計畫
+  {d:'第1天',t:'計算維持熱量',diet:'使用TDEE計算機計算每日維持熱量，設定目標攝取 TDEE+300kcal。',ex:'評估目前體能狀況，做10個深蹲+5個伏地挺身，感受肌力基線。'},
+  {d:'第2天',t:'增加進食次數',diet:'今日起改為每日5餐：三正餐+兩份點心（堅果一把、牛奶一杯）。',ex:'輕鬆快走20分鐘，活化代謝。'},
+  {d:'第3天',t:'蛋白質評估',diet:'記錄今日蛋白質攝取量，目標是體重×1.6g，找出缺口在哪餐。',ex:'基礎動作練習：深蹲3×10、伏地挺身3×8（可跪姿開始）。'},
+  {d:'第4天',t:'增加碳水份量',diet:'今日午餐白飯從一碗改為1.5碗，晚餐加入地瓜100g，感受進食量提升。',ex:'休息日，輕鬆伸展。'},
+  {d:'第5天',t:'高蛋白早餐',diet:'早餐改為：3顆全蛋炒蛋+一杯牛奶+兩片全麥吐司，目標600kcal。',ex:'深蹲3×12+棒式30秒×3組。'},
+  {d:'第6天',t:'備餐練習',diet:'準備一份高蛋白便當：糙米100g+雞胸150g+花椰菜+一顆蛋，共600kcal。',ex:'快走30分鐘，不消耗太多熱量。'},
+  {d:'第7天',t:'第一週回顧',diet:'計算本週平均熱量是否達到TDEE+300，若不足找出哪餐最難多吃。',ex:'休息，輕鬆伸展。'},
+  // 第2週：肌力建立
+  {d:'第8天',t:'正式開始肌力訓練',diet:'訓練前1小時吃香蕉+少量堅果，訓練後30分鐘吃雞胸+糙米。',ex:'全身訓練：深蹲3×12、伏地挺身3×10、反向划船3×10。'},
+  {d:'第9天',t:'睡前補充蛋白質',diet:'今日起睡前加入：一杯溫牛奶或無糖優格，補充酪蛋白促進夜間合成。',ex:'休息日，輕鬆走路20分鐘。'},
+  {d:'第10天',t:'學習看食品標籤',diet:'購買高蛋白食品時確認蛋白質含量，選每100g含蛋白質20g以上的產品。',ex:'上肢訓練：啞鈴彎舉3×12、肩推3×10（可用水瓶替代）。'},
+  {d:'第11天',t:'增加健康脂肪',diet:'今日加入半顆酪梨或一大匙花生醬，提升健康脂肪攝取與熱量密度。',ex:'休息日。'},
+  {d:'第12天',t:'大腿與臀部訓練',diet:'訓練前補充地瓜+雞蛋，訓練後補充蛋白質。',ex:'下肢訓練：深蹲3×15、分腿蹲3×10（每腳）、橋式3×15。'},
+  {d:'第13天',t:'記錄訓練數據',diet:'今日準備增重奶昔試作：牛奶250ml+燕麥30g+香蕉1根，約400kcal。',ex:'核心訓練：棒式3×45秒、捲腹3×15、側棒式3×30秒。'},
+  {d:'第14天',t:'第二週量測',diet:'早晨空腹量體重，與第一天比較。檢視飲食紀錄是否達到熱量目標。',ex:'休息日，輕鬆伸展20分鐘。'},
+  // 第3週：強化訓練
+  {d:'第15天',t:'上肢推系肌群',diet:'訓練前確保碳水充足（白飯1碗），訓練後30分鐘內補充雞胸+碳水。',ex:'胸推3×10、肩推3×10、三頭伸展3×12。'},
+  {d:'第16天',t:'增加進食量',diet:'若體重未增加，今日再多加100kcal（多一顆蛋+一片全麥吐司）。',ex:'休息日，輕鬆走路。'},
+  {d:'第17天',t:'上肢拉系肌群',diet:'補充Omega-3：今日晚餐吃鮭魚，幫助肌肉合成與抗發炎。',ex:'划船3×10、二頭彎舉3×12、反向划船3×10。'},
+  {d:'第18天',t:'腸道健康日',diet:'加入益生菌：午餐配一份無糖優格或味噌湯，改善營養吸收效率。',ex:'休息日。'},
+  {d:'第19天',t:'下肢強化訓練',diet:'今日訓練日提升碳水攝取：加入白飯或香蕉補充訓練能量。',ex:'深蹲3×15（漸進加重）、硬舉3×10、腿推（若有器材）。'},
+  {d:'第20天',t:'睡眠優化',diet:'晚餐增加色胺酸食物（火雞肉、香蕉），幫助深層睡眠促進生長激素。',ex:'輕鬆快走20分鐘+拉伸10分鐘。'},
+  {d:'第21天',t:'第三週回顧',diet:'計算本週平均熱量，若體重每週增加0.3–0.5kg則方向正確。',ex:'休息日，全身拉伸。'},
+  // 第4週：鞏固習慣
+  {d:'第22天',t:'全身訓練日',diet:'自製增重奶昔：燕麥50g+香蕉1根+花生醬1大匙+牛奶300ml，約600kcal。',ex:'全身複合訓練：深蹲+伏地挺身+划船+棒式，每動作3×12。'},
+  {d:'第23天',t:'外食增重攻略',diet:'外食選牛肉麵（要飯）、魚排定食、滷肉飯配蛋，避免只吃沙拉或低熱量食物。',ex:'休息日。'},
+  {d:'第24天',t:'微量元素補充',diet:'今日加入南瓜子（鋅）+深色蔬菜（鎂）+日曬10分鐘（維生素D），全面支援肌肉合成。',ex:'肌力訓練：上肢為主，挑戰比上次多1–2公斤。'},
+  {d:'第25天',t:'漸進超負荷練習',diet:'今日訓練後立即補充蛋白質（30分鐘內），把握肌肉合成黃金窗口。',ex:'下肢訓練，每個動作比第12天再多2–3次或加重。'},
+  {d:'第26天',t:'水分與肌肉',diet:'今日確保飲水達體重×35ml，肌肉70%是水分，補水直接影響訓練表現。',ex:'休息日，輕鬆走路。'},
+  {d:'第27天',t:'維持心肺健康',diet:'高熱量飲食日：三餐照常，再加一份增重奶昔。',ex:'游泳30分鐘或騎腳踏車45分鐘，維持心肺但不過度消耗熱量。'},
+  {d:'第28天',t:'第四週量測',diet:'空腹量體重，對比14天前。計算30天預期可增重多少公斤。',ex:'休息日。'},
+  {d:'第29天',t:'建立長期習慣清單',diet:'列出30天內最有效的5個飲食習慣（哪些讓你最容易多吃），繼續執行。',ex:'輕鬆全身訓練，不追求強度，享受訓練。'},
+  {d:'第30天',t:'第一個月成果總結',diet:'比較第1天與今天的體重，計算增重成果。拍攝飲食紀錄截圖，規劃第2個月目標。',ex:'用喜歡的方式慶祝：游泳/爬山/打球，享受更有力量的身體。'},
+];
+
+const weekLabels = ['第1週：基礎建立（第1–7天）','第2週：習慣深化（第8–14天）','第3週：強度提升（第15–21天）','第4週：鞏固衝刺（第22–30天）'];
+const weekCls = ['w1','w2','w3','w4'];
+
+let currentPlanType = 'loss';
+
+function switchTab(tab) {
+  document.getElementById('panel-month').style.display = tab === 'month' ? 'block' : 'none';
+  document.getElementById('panel-day').style.display   = tab === 'day'   ? 'block' : 'none';
+  document.getElementById('tab-month').classList.toggle('active', tab === 'month');
+  document.getElementById('tab-day').classList.toggle('active', tab === 'day');
+}
+
+function buildMonths(type) {
+  const content = document.getElementById('month-content');
+  content.innerHTML = '';
+  const months = type === 'gain' ? gainMonths : lossMonths;
+  months.forEach(m => {
+    const card = document.createElement('div');
+    card.style.cssText = `background:var(--white);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px 20px;margin-bottom:12px;border-left:4px solid ${m.color}`;
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span style="background:${m.color};color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px">${m.m}</span>
+        <span style="font-size:15px;font-weight:700;color:var(--text-primary)">${m.t}</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        ${m.goals.map(g=>`<span style="background:var(--gray-card);color:var(--text-secondary);font-size:11px;padding:3px 10px;border-radius:20px">✓ ${g}</span>`).join('')}
+      </div>
+      <div style="font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:8px"><span style="font-weight:600;color:var(--text-primary)">🥦 飲食：</span>${m.diet}</div>
+      <div style="font-size:13px;color:var(--blue-dark);line-height:1.7"><span style="font-weight:600">🏃 運動：</span>${m.ex}</div>
+    `;
+    content.appendChild(card);
+  });
+}
+
+function buildDays(type) {
+  const content = document.getElementById('day-content');
+  content.innerHTML = '';
+  const days = type === 'gain' ? gainDays : lossDays;
+  const grid = document.createElement('div');
+  grid.className = 'day-grid';
+  days.forEach((d, i) => {
+    const weekIdx = i < 7 ? 0 : i < 14 ? 1 : i < 21 ? 2 : 3;
+    if (i === 0 || i === 7 || i === 14 || i === 21) {
+      const sep = document.createElement('div');
+      sep.className = `week-sep ${weekCls[weekIdx]}`;
+      sep.textContent = weekLabels[weekIdx];
+      grid.appendChild(sep);
+    }
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    card.innerHTML = `<div class="day-num">${d.d}</div><div class="day-title">${d.t}</div><div class="day-diet">${d.diet}</div><div class="day-ex">${d.ex}</div>`;
+    grid.appendChild(card);
+  });
+  content.appendChild(grid);
+}
+
+function openPlan() {
+  buildMonths(currentPlanType);
+  buildDays(currentPlanType);
+  switchTab('month');
+  const isGain = currentPlanType === 'gain';
+  document.getElementById('plan-type-label').textContent = isGain ? '💪 增重版：6個月增肌計畫' : '🔥 減重版：6個月減脂計畫';
+  document.getElementById('plan-desc').textContent = isGain
+    ? '針對過輕體質設計。上方為6個月總覽目標，下方第1–30天提供每日飲食與運動細項指引。'
+    : '針對過重/肥胖體質設計。上方為6個月總覽目標，下方第1–30天提供每日飲食與運動細項指引。';
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closePlan() {
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closePlanOutside(e) {
+  if (e.target === document.getElementById('overlay')) closePlan();
+}
+
+function calc() {
+  const h = parseFloat(document.getElementById('ht').value);
+  const w = parseFloat(document.getElementById('wt').value);
+  if (!h || !w || h < 100 || h > 250 || w < 20 || w > 300) {
+    alert('請輸入合理的身高（100–250cm）和體重（20–300kg）');
+    return;
+  }
+  const hm = h / 100;
+  const bmi = w / (hm * hm);
+  const idealLow  = parseFloat((18.5 * hm * hm).toFixed(1));
+  const idealHigh = parseFloat((24   * hm * hm).toFixed(1));
+  let label, bclass, icon, mainTxt, subTxt, diff = 0, diffDir = '';
+
+  if (bmi < 18.5) {
+    label='過輕'; bclass='badge-under'; icon='⬆️';
+    diff = idealLow - w; diffDir='需增重至達標';
+    mainTxt=`你還需增加 ${diff.toFixed(1)} kg，才能達到理想體重下限。`;
+    subTxt='建議增加蛋白質與健康脂肪攝取，搭配重量訓練增肌，逐步達到健康範圍。';
+    currentPlanType='gain';
+  } else if (bmi < 24) {
+    label='標準'; bclass='badge-normal'; icon='✅';
+    diff=0; diffDir='體重理想！';
+    mainTxt=`恭喜！你的體重 ${w}kg 落在理想範圍內（${idealLow}–${idealHigh} kg）。`;
+    subTxt='維持現有飲食與運動習慣，定期量測即可。可參考6個月計畫持續精進健康。';
+    currentPlanType='loss';
+  } else if (bmi < 27) {
+    label='過重'; bclass='badge-over'; icon='⬇️';
+    diff = w - idealHigh; diffDir='需減重至達標';
+    mainTxt=`你還需減少 ${diff.toFixed(1)} kg，才能回到理想體重上限。`;
+    subTxt='建議控制每日熱量赤字約300kcal，搭配規律有氧運動，每月可安全減少0.5–1kg。';
+    currentPlanType='loss';
+  } else {
+    label='肥胖'; bclass='badge-obese'; icon='⚠️';
+    diff = w - idealHigh; diffDir='需減重至達標';
+    mainTxt=`你還需減少 ${diff.toFixed(1)} kg，才能回到理想體重上限。`;
+    subTxt='建議諮詢醫師或營養師，制定安全漸進的飲食與運動計畫，切勿急速節食。';
+    currentPlanType='loss';
+  }
+
+  document.getElementById('bmi-val').textContent = bmi.toFixed(1);
+  document.getElementById('bmi-badge').innerHTML = `<span class="bmi-badge ${bclass}">${label}</span>`;
+  document.getElementById('ideal-range').textContent = `${idealLow} – ${idealHigh} kg`;
+  document.getElementById('diff-val').textContent = diff === 0 ? '0 kg' : `${diff.toFixed(1)} kg`;
+  document.getElementById('diff-dir').textContent = diffDir;
+  document.getElementById('diff-icon').textContent = icon;
+  document.getElementById('diff-main').textContent = mainTxt;
+  document.getElementById('diff-sub').textContent = subTxt;
+
+  const minBMI=14, maxBMI=35;
+  const pct = Math.min(Math.max((bmi-minBMI)/(maxBMI-minBMI),0.02),0.98);
+  document.getElementById('ind-dot').style.left = (pct*100)+'%';
+  document.getElementById('results').classList.add('visible');
+
+  const planBtnLabel = bmi < 18.5 ? '💪 查看增重版6個月計畫' : '🔥 查看減重版6個月計畫';
+  document.getElementById('plan-btn-text').textContent = planBtnLabel;
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') calc(); });
+</script>
+</body>
+</html>
